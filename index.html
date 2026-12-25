@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Spaceship turns into a robot</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#000;color:#ddd;font:15px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+canvas{flex:1;min-height:0;object-fit:contain;width:100%!important;height:auto!important}
+#bar{order:2;display:flex;gap:12px;align-items:center;padding:10px 14px;background:#111}
+#seek{flex:1}button{font:inherit;padding:8px 16px}#msg{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+</style></head><body>
+<div id="msg">Building the scene…</div>
+<div id="bar"><button id="play">Play</button><input id="seek" type="range" min="0" max="14.2" step="0.0333" value="4.6" aria-label="Time"><span id="time"></span></div>
+<audio id="snd"></audio>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script>if (!new URLSearchParams(location.search).get('w')) history.replaceState(null, '', '?w=540&h=960');</script>
+<script type="module">
+const $ = id => document.getElementById(id), bare = new URLSearchParams(location.search).has('bare');
+try { await import('./src/film.js'); } catch (e) { $('msg').textContent = 'Did not start: ' + e.message; throw e; }
+$('msg').remove(); const f = window.film, snd = $('snd'), seek = $('seek');
+if (bare) $('bar').remove(); else {
+  snd.src = URL.createObjectURL(await (await fetch('sound.wav')).blob()); // fully in memory: python http.server cannot seek
+  const show = t => { f.render(t); seek.value = t; $('time').textContent = t.toFixed(2) + ' s'; };
+  show(4.6); let on = false; // sound leads the picture: a weak GPU drops frames but keeps the rhythm
+  const tick = () => { if (!on) return; if (snd.currentTime >= 14.2) return stop(); show(snd.currentTime); requestAnimationFrame(tick); }, stop = () => { on = false; snd.pause(); $('play').textContent = 'Play'; };
+  $('play').onclick = async () => { if (on) return stop(); snd.currentTime = +seek.value >= 14.1 ? 0 : +seek.value; await snd.play(); on = true; $('play').textContent = 'Stop'; tick(); };
+  seek.oninput = () => { stop(); show(+seek.value); };
+}
+window.ready = true;
+</script></body></html>
